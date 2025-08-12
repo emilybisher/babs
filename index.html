@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Yes / No Quiz</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{margin:0;padding:24px;background:#f7f7fb;color:#111}
+    .wrap{max-width:760px;margin:0 auto;background:#fff;padding:20px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+    h1{margin-top:0;font-size:20px}
+    .question{font-size:18px;margin:18px 0}
+    .answers{display:flex;gap:8px;flex-wrap:wrap}
+    .answers button{
+      flex:1 1 48%;
+      min-width:120px;
+      padding:12px 14px;
+      border-radius:8px;
+      border:1px solid #ddd;
+      background:#fafafa;
+      font-size:16px;
+      cursor:pointer;
+    }
+    .answers button:disabled{opacity:.7;cursor:default}
+    .correct{background:#e6f7ea;border-color:#9bdba7}
+    .incorrect{background:#ffecec;border-color:#f1a0a0}
+    .controls{margin-top:16px;display:flex;gap:8px;align-items:center}
+    #next-btn, #retake-btn{padding:10px 14px;border-radius:8px;border:0;cursor:pointer}
+    #next-btn{background:#2563eb;color:#fff}
+    #retake-btn{background:#e5e7eb}
+    #score{font-weight:600;margin-left:auto}
+    .sr-only{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-labelledby="quiz-title">
+    <h1 id="quiz-title">Quick Yes / No Quiz</h1>
+
+    <div id="quiz-area" aria-live="polite"></div>
+
+    <div class="controls" style="display:none" id="controls">
+      <button id="next-btn">Next Question</button>
+      <button id="retake-btn" style="display:none">Retake Quiz</button>
+      <div id="score" aria-hidden="true"></div>
+    </div>
+
+    <div id="final" style="display:none;margin-top:12px"></div>
+
+    <div class="sr-only" id="announcer" aria-live="polite"></div>
+  </div>
+
+<script>
+/* === EDIT THESE QUESTIONS IF YOU WANT === */
+const quizData = [
+  { question: "Is the Earth round?", answers:["Yes","No"], correct:0 },
+  { question: "Does 2 + 2 equal 5?", answers:["Yes","No"], correct:1 },
+  { question: "Is water made of hydrogen and oxygen?", answers:["Yes","No"], correct:0 }
+];
+/* ====================================== */
+
+let current = 0;
+let score = 0;
+
+const quizArea = document.getElementById('quiz-area');
+const controls = document.getElementById('controls');
+const nextBtn = document.getElementById('next-btn');
+const retakeBtn = document.getElementById('retake-btn');
+const scoreEl = document.getElementById('score');
+const finalEl = document.getElementById('final');
+const announcer = document.getElementById('announcer');
+
+function renderQuestion() {
+  const q = quizData[current];
+  quizArea.innerHTML = `
+    <div class="question">${current+1}. ${q.question}</div>
+    <div class="answers" role="group" aria-label="Answers">
+      ${q.answers.map((a,i)=>`<button type="button" data-index="${i}">${a}</button>`).join('')}
+    </div>
+  `;
+  controls.style.display = 'flex';
+  nextBtn.style.display = 'none';
+  retakeBtn.style.display = 'none';
+  scoreEl.textContent = '';
+  finalEl.style.display = 'none';
+  announcer.textContent = '';
+  attachAnswerHandlers();
+}
+
+function attachAnswerHandlers(){
+  const buttons = quizArea.querySelectorAll('.answers button');
+  buttons.forEach(btn=>{
+    btn.addEventListener('click', onAnswer);
+  });
+}
+
+function onAnswer(e){
+  const idx = Number(e.currentTarget.dataset.index);
+  const q = quizData[current];
+  const buttons = quizArea.querySelectorAll('.answers button');
+
+  buttons.forEach((b,i)=>{
+    b.disabled = true;
+    if(i === q.correct) b.classList.add('correct');
+    if(i === idx && i !== q.correct) b.classList.add('incorrect');
+  });
+
+  if(idx === q.correct){
+    score++;
+    announcer.textContent = 'Correct';
+  } else {
+    announcer.textContent = 'Incorrect';
+  }
+
+  // show Next or Finish
+  if(current < quizData.length - 1){
+    nextBtn.style.display = 'inline-block';
+  } else {
+    // last question -> show finish text and retake
+    nextBtn.style.display = 'inline-block';
+    nextBtn.textContent = 'See Results';
+  }
+
+  scoreEl.textContent = `Score: ${score} / ${quizData.length}`;
+}
+
+nextBtn.addEventListener('click', ()=>{
+  if(current < quizData.length - 1){
+    current++;
+    nextBtn.textContent = 'Next Question';
+    renderQuestion();
+  } else {
+    showResults();
+  }
+});
+
+retakeBtn.addEventListener('click', ()=>{
+  current = 0; score = 0;
+  nextBtn.textContent = 'Next Question';
+  renderQuestion();
+});
+
+function showResults(){
+  quizArea.innerHTML = '<div class="question">Quiz complete!</div>';
+  finalEl.style.display = 'block';
+  finalEl.innerHTML = `<div style="margin-top:8px;font-weight:600">You scored ${score} out of ${quizData.length}.</div>`;
+  controls.style.display = 'flex';
+  nextBtn.style.display = 'none';
+  retakeBtn.style.display = 'inline-block';
+  scoreEl.textContent = '';
+  announcer.textContent = `Quiz complete. You scored ${score} of ${quizData.length}.`;
+}
+
+// initialize
+renderQuestion();
+</script>
+</body>
+</html>
